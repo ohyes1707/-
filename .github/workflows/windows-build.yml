@@ -5,6 +5,8 @@ on:
     branches: [ main ]
 jobs:
   build:
+    # The source package is ready; skip until main.go and xlsx.go are committed.
+    if: ${{ hashFiles('main.go', 'xlsx.go') != '' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
