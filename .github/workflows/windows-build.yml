@@ -1,4 +1,4 @@
-name: Windows x64 build
+name: AUTO FREE V14 Windows x64
 on:
   workflow_dispatch:
   push:
@@ -11,13 +11,16 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.23.x'
-      - name: Build AUTO FREE v11
-        run: go build -trimpath -ldflags "-s -w -H windowsgui" -o AUTO_FREE_v11.exe .
+      - name: Test
+        run: go test -count=1 ./...
+      - name: Build Windows x64
+        run: go build -trimpath -ldflags "-s -w -H windowsgui" -o AUTO_FREE_V14.exe .
       - name: Package
-        run: Compress-Archive -Path AUTO_FREE_v11.exe -DestinationPath AUTO_FREE_v11_Windows_x64.zip
+        shell: pwsh
+        run: Compress-Archive -Path AUTO_FREE_V14.exe -DestinationPath AUTO_FREE_V14_Windows_x64.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: AUTO_FREE_v11_Windows_x64
+          name: AUTO_FREE_V14_Windows_x64
           path: |
-            AUTO_FREE_v11.exe
-            AUTO_FREE_v11_Windows_x64.zip
+            AUTO_FREE_V14.exe
+            AUTO_FREE_V14_Windows_x64.zip
