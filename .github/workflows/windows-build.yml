@@ -1,11 +1,11 @@
-name: AUTO FREE V15 Windows x64
+name: AUTO FREE V16 Windows x64
 on:
   workflow_dispatch:
   push:
     branches: [ main ]
 jobs:
   build:
-    # Skip until the complete V15 source files are committed to this repository.
+    # Skip until complete Go source files are committed to this repository.
     if: ${{ hashFiles('main.go', 'xlsx.go') != '' }}
     runs-on: windows-latest
     steps:
@@ -15,14 +15,16 @@ jobs:
           go-version: '1.23.x'
       - name: Test
         run: go test -count=1 ./...
+      - name: Vet
+        run: go vet ./...
       - name: Build Windows x64
-        run: go build -trimpath -ldflags "-s -w -H windowsgui" -o AUTO_FREE_V15.exe .
+        run: go build -trimpath -ldflags "-s -w -H windowsgui" -o AUTO_FREE_V16.exe .
       - name: Package
         shell: pwsh
-        run: Compress-Archive -Path AUTO_FREE_V15.exe -DestinationPath AUTO_FREE_V15_Windows_x64.zip
+        run: Compress-Archive -Path AUTO_FREE_V16.exe -DestinationPath AUTO_FREE_V16_Windows_x64.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: AUTO_FREE_V15_Windows_x64
+          name: AUTO_FREE_V16_Windows_x64
           path: |
-            AUTO_FREE_V15.exe
-            AUTO_FREE_V15_Windows_x64.zip
+            AUTO_FREE_V16.exe
+            AUTO_FREE_V16_Windows_x64.zip
