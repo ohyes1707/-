@@ -1,19 +1,19 @@
 # -*- mode: python ; coding: utf-8 -*-
-from PyInstaller.utils.hooks import collect_all
+from PyInstaller.utils.hooks import collect_all, collect_submodules
 
-keyring_datas, keyring_binaries, keyring_hidden = collect_all('keyring')
-pandas_datas, pandas_binaries, pandas_hidden = collect_all('pandas')
-openpyxl_datas, openpyxl_binaries, openpyxl_hidden = collect_all('openpyxl')
-xlrd_datas, xlrd_binaries, xlrd_hidden = collect_all('xlrd')
+key_datas, key_binaries, key_hidden = collect_all('keyring')
+pandas_hidden = collect_submodules('pandas')
 
 block_cipher = None
 
 a = Analysis(
     ['WEHAGO_카드매입변환기_v5.py'],
     pathex=[],
-    binaries=keyring_binaries + pandas_binaries + openpyxl_binaries + xlrd_binaries,
-    datas=keyring_datas + pandas_datas + openpyxl_datas + xlrd_datas,
-    hiddenimports=keyring_hidden + pandas_hidden + openpyxl_hidden + xlrd_hidden + ['keyring.backends.Windows'],
+    binaries=key_binaries,
+    datas=key_datas,
+    hiddenimports=key_hidden + pandas_hidden + [
+        'openpyxl', 'xlrd', 'keyring.backends.Windows'
+    ],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
