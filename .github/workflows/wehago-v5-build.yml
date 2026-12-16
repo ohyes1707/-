@@ -1,0 +1,57 @@
+name: Build WEHAGO card converter v5 (Windows)
+on:
+  push:
+    paths:
+      - "WEHAGO_카드매입변환기_v5/**"
+      - ".github/workflows/wehago-v5-build.yml"
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        working-directory: WEHAGO_카드매입변환기_v5
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest pyinstaller
+      - name: Run conversion tests
+        working-directory: WEHAGO_카드매입변환기_v5
+        run: python -m pytest -q test_v5.py
+      - name: Compile source
+        working-directory: WEHAGO_카드매입변환기_v5
+        run: python -m py_compile WEHAGO_카드매입변환기_v5.py
+      - name: Build Windows GUI executable (no console)
+        working-directory: WEHAGO_카드매입변환기_v5
+        run: python -m PyInstaller --noconfirm --clean WEHAGO_카드매입변환기_v5.spec
+      - name: Verify executable
+        shell: pwsh
+        run: |
+          $exe = "WEHAGO_카드매입변환기_v5/dist/WEHAGO_카드매입변환기_v5.exe"
+          if (!(Test-Path $exe)) { throw "EXE output not found: $exe" }
+          $item = Get-Item $exe
+          if ($item.Length -lt 1000000) { throw "EXE size looks too small: $($item.Length)" }
+          Write-Host "Created $($item.Name), $($item.Length) bytes"
+      - name: Create source ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "WEHAGO_카드매입변환기_v5/WEHAGO_카드매입변환기_v5.py","WEHAGO_카드매입변환기_v5/WEHAGO_카드매입변환기_v5.spec","WEHAGO_카드매입변환기_v5/requirements.txt","WEHAGO_카드매입변환기_v5/test_v5.py","WEHAGO_카드매입변환기_v5/install.bat","WEHAGO_카드매입변환기_v5/run.bat","WEHAGO_카드매입변환기_v5/build_windows.bat","WEHAGO_카드매입변환기_v5/README_사용방법.txt","WEHAGO_카드매입변환기_v5/README_개발안내.txt" -DestinationPath "WEHAGO_카드매입변환기_v5_소스파일.zip"
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: WEHAGO_카드매입변환기_v5_EXE
+          path: WEHAGO_카드매입변환기_v5/dist/WEHAGO_카드매입변환기_v5.exe
+          if-no-files-found: error
+          retention-days: 90
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: WEHAGO_카드매입변환기_v5_소스파일
+          path: WEHAGO_카드매입변환기_v5_소스파일.zip
+          if-no-files-found: error
+          retention-days: 90
