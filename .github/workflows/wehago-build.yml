@@ -2,7 +2,7 @@ name: Build WEHAGO Windows EXE
 on:
   push:
     paths:
-      - "WEHAGO_카드매입변환기/source_py.zlib.b64"
+      - "WEHAGO_카드매입변환기/**"
       - ".github/workflows/wehago-build.yml"
   workflow_dispatch:
 jobs:
@@ -14,25 +14,39 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Restore Python source
-        run: |
-          python -c "import base64,zlib,pathlib; p=pathlib.Path('WEHAGO_카드매입변환기/source_py.zlib.b64'); pathlib.Path('WEHAGO_카드매입변환기.py').write_bytes(zlib.decompress(base64.b64decode(p.read_text().strip())))"
-          python -m py_compile WEHAGO_카드매입변환기.py
-      - name: Install build dependencies
+      - name: Install dependencies
+        working-directory: WEHAGO_카드매입변환기
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pandas==2.2.3 openpyxl==3.1.5 xlrd==2.0.1 pyinstaller
-      - name: Build GUI executable (no console)
-        run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name WEHAGO_카드매입변환기_v3 --collect-all pandas --collect-all openpyxl --hidden-import xlrd WEHAGO_카드매입변환기.py
-      - name: Verify EXE
+          python -m pip install -r requirements.txt pyinstaller
+      - name: Compile source
+        working-directory: WEHAGO_카드매입변환기
+        run: python -m py_compile WEHAGO_카드매입변환기.py
+      - name: Build GUI EXE (without console window)
+        working-directory: WEHAGO_카드매입변환기
+        run: python -m PyInstaller --noconfirm --clean WEHAGO_카드매입변환기.spec
+      - name: Verify output
         shell: pwsh
         run: |
-          if (!(Test-Path "dist/WEHAGO_카드매입변환기_v3.exe")) { throw "EXE output missing" }
-          Get-Item "dist/WEHAGO_카드매입변환기_v3.exe" | Format-List Name,Length
+          $exe = "WEHAGO_카드매입변환기/dist/WEHAGO_카드매입변환기_v3.exe"
+          if (!(Test-Path $exe)) { throw "EXE output not found: $exe" }
+          Get-Item $exe | Format-List Name,Length
       - uses: actions/upload-artifact@v4
         with:
           name: WEHAGO_카드매입변환기_v3_EXE
-          path: dist/WEHAGO_카드매입변환기_v3.exe
+          path: WEHAGO_카드매입변환기/dist/WEHAGO_카드매입변환기_v3.exe
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WEHAGO_카드매입변환기_v3_소스파일
+          path: |
+            WEHAGO_카드매입변환기/WEHAGO_카드매입변환기.py
+            WEHAGO_카드매입변환기/WEHAGO_카드매입변환기.spec
+            WEHAGO_카드매입변환기/requirements.txt
+            WEHAGO_카드매입변환기/build_windows.bat
+            WEHAGO_카드매입변환기/install.bat
+            WEHAGO_카드매입변환기/run.bat
+            WEHAGO_카드매입변환기/README_개발안내.txt
           if-no-files-found: error
           retention-days: 90
