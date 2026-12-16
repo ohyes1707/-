@@ -2,7 +2,7 @@ name: Build WEHAGO Windows EXE
 on:
   push:
     paths:
-      - "WEHAGO_카드매입변환기/**"
+      - "WEHAGO_카드매입변환기/source_py.zlib.b64"
       - ".github/workflows/wehago-build.yml"
   workflow_dispatch:
 jobs:
@@ -10,26 +10,33 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Decode source package
-        shell: pwsh
-        run: |
-          $b64 = Get-Content "WEHAGO_카드매입변환기/source_v3.zip.b64" -Raw
-          [IO.File]::WriteAllBytes("source_v3.zip", [Convert]::FromBase64String($b64))
-          Expand-Archive -Path source_v3.zip -DestinationPath "WEHAGO_카드매입변환기"
-      - uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install dependencies
+      - name: Restore Python source
+        shell: pwsh
+        run: |
+          $encoded = (Get-Content "WEHAGO_카드매입변환기/source_py.zlib.b64" -Raw).Trim()
+          $compressed = [Convert]::FromBase64String($encoded)
+          $python = python -c "import sys,zlib; sys.stdout.buffer.write(zlib.decompress(sys.stdin.buffer.read()))" ([Convert]::ToBase64String($compressed))
+          [IO.File]::WriteAllBytes("WEHAGO_카드매입변환기.py", [Convert]::FromBase64String($python))
+          python -m py_compile WEHAGO_카드매입변환기.py
+      - name: Install build dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r "WEHAGO_카드매입변환기/WEHAGO_카드매입변환기/requirements.txt"
-          python -m pip install pyinstaller
-      - name: Build GUI executable
-        working-directory: WEHAGO_카드매입변환기/WEHAGO_카드매입변환기
-        run: python -m PyInstaller --noconfirm --clean WEHAGO_카드매입변환기.spec
+          python -m pip install pandas==2.2.3 openpyxl==3.1.5 xlrd==2.0.1 pyinstaller
+      - name: Build GUI executable (no console)
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name WEHAGO_카드매입변환기_v3 --collect-all pandas --collect-all openpyxl --hidden-import xlrd WEHAGO_카드매입변환기.py
+      - name: Verify EXE
+        shell: pwsh
+        run: |
+          if (!(Test-Path "dist/WEHAGO_카드매입변환기_v3.exe")) { throw "EXE output missing" }
+          Get-Item "dist/WEHAGO_카드매입변환기_v3.exe" | Format-List Name,Length
       - uses: actions/upload-artifact@v4
         with:
           name: WEHAGO_카드매입변환기_v3_EXE
-          path: WEHAGO_카드매입변환기/WEHAGO_카드매입변환기/dist/WEHAGO_카드매입변환기_v3.exe
+          path: dist/WEHAGO_카드매입변환기_v3.exe
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
