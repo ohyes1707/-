@@ -261,13 +261,9 @@ class CardsalesBrowser:
             user_data_dir=profile, executable_path=chrome, headless=False,
             accept_downloads=True, args=["--start-maximized"], no_viewport=True)
         self.page = self.context.pages[0] if self.context.pages else self.context.new_page()
-        self.page.goto(SITE_URL, wait_until="domcontentloaded", timeout=60000)
+        self.page.goto(SITE_URL + "signin", wait_until="domcontentloaded", timeout=60000)
         # Best-effort credential prefill only. Login submit and any additional verification remain user-controlled.
         if username and password:
-            try:
-                self.page.get_by_role("link", name=re.compile("로그인")).first.click(timeout=2500)
-                self.page.wait_for_timeout(500)
-            except Exception: pass
             try:
                 visible = self.page.locator("input:visible")
                 for i in range(visible.count()):
@@ -322,6 +318,39 @@ class CardsalesBrowser:
             raise RuntimeError("시작일/종료일 입력칸을 자동으로 찾지 못했습니다. 기간별 매입내역 조회 화면인지 확인해 주세요.")
         return start[0],end[0]
 
+    def set_max_page_size(self):
+        """Prefer an all/max rows-per-page option so summary counts and selected rows are not truncated."""
+        selects=self.page.locator("select:visible")
+        allowed={10,20,30,50,100,200,300,500,999,1000}
+        for i in range(selects.count()):
+            sel=selects.nth(i)
+            try:
+                options=sel.locator("option").all()
+                labels=[(o.inner_text() or "").strip() for o in options]
+                all_opt=next((o for o,label in zip(options,labels) if label in ("전체","전체보기","All")),None)
+                if all_opt is not None:
+                    value=all_opt.get_attribute("value")
+                    if value is not None: sel.select_option(value=value)
+                    else: sel.select_option(label=all_opt.inner_text())
+                    self.page.wait_for_timeout(500)
+                    self.log("조회 결과 표시 건수를 전체로 설정했습니다.")
+                    return
+                numeric=[]
+                for option,label in zip(options,labels):
+                    m=re.search(r"^\s*(\d{1,4})\s*(?:건|개)?\s*$",label)
+                    if m and int(m.group(1)) in allowed:
+                        numeric.append((int(m.group(1)),option))
+                # Avoid changing year/month/card selectors: the page-size selector normally offers multiple standard page counts.
+                if len(numeric)>=2:
+                    _,best=max(numeric,key=lambda pair:pair[0])
+                    value=best.get_attribute("value")
+                    if value is not None: sel.select_option(value=value)
+                    else: sel.select_option(label=best.inner_text())
+                    self.page.wait_for_timeout(500)
+                    self.log(f"조회 결과 표시 건수를 최대 {max(numeric,key=lambda pair:pair[0])[0]}건으로 설정했습니다.")
+                    return
+            except Exception: continue
+
     def fill_query(self, start: date, end: date):
         # Select purchase date as the query basis where a visible select offers it.
         selects=self.page.locator("select:visible")
@@ -341,7 +370,8 @@ class CardsalesBrowser:
             typ=(el.get_attribute("type") or "text").lower()
             meta=" ".join(filter(None,[el.get_attribute("placeholder"),el.get_attribute("value")]))
             if typ=="date" or "-" in meta or "." in meta: return d.strftime("%Y-%m-%d")
-            return d.strftime("%Y%m%d")
+            if "yyyymmdd" in meta.lower(): return d.strftime("%Y%m%d")
+            return d.strftime("%Y-%m-%d")
         a.fill(fmt(a,start)); b.fill(fmt(b,end))
         # Exact 조회 button preferred to avoid clicking navigation links.
         buttons=self.page.locator("button:visible, input[type=button]:visible, input[type=submit]:visible")
@@ -358,6 +388,7 @@ class CardsalesBrowser:
         if target is None:
             raise RuntimeError("조회 버튼을 찾지 못했습니다. 기간별 매입내역 페이지에서 다시 시도해 주세요.")
         target.click(); self.page.wait_for_timeout(1200)
+        self.set_max_page_size()
 
     def result_count(self):
         body=self.page.locator("body").inner_text(timeout=10000)
@@ -542,7 +573,7 @@ class App(tk.Tk):
         self.start_collect_btn=ttk.Button(act,text="2. 현재 화면에서 수집 시작",command=self.start_collection); self.start_collect_btn.pack(side="left",padx=8)
         ttk.Button(act,text="일시중지",command=self.pause_collection).pack(side="left")
         ttk.Button(act,text="마지막 작업 이어하기",command=self.resume_job).pack(side="left",padx=8)
-        ttk.Label(act,text="Chrome에서 로그인/추가인증 후 '매입내역 > 기간별 매입내역 조회' 화면으로 이동한 다음 2번을 누르세요.",foreground="#555",wraplength=850).pack(anchor="w",pady=(10,0))
+        ttk.Label(act,text="Chrome에서 로그인/추가인증 후 [매입내역 > 기간별 매입내역 조회]로 이동하고, 가맹점그룹과 카드사 선택을 확인한 다음 2번을 누르세요.",foreground="#555",wraplength=850).pack(anchor="w",pady=(10,0))
         hist=ttk.LabelFrame(self.collect_tab,text="수집 구간 이력",padding=8); hist.pack(fill="both",expand=True)
         cols=("start","end","count","state","file")
         self.segment_tree=ttk.Treeview(hist,columns=cols,show="headings",height=8)
