@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 chcp 65001 >nul
 py -3.11 -m pip install --upgrade pip
-py -3.11 -m pip install -r requirements.txt pyinstaller
+py -3.11 -m pip install -r requirements.txt pytest pyinstaller
 if errorlevel 1 goto :error
 py -3.11 -m pytest -q test_v4.py
 if errorlevel 1 goto :error
