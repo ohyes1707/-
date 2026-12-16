@@ -15,12 +15,8 @@ jobs:
         with:
           python-version: "3.11"
       - name: Restore Python source
-        shell: pwsh
         run: |
-          $encoded = (Get-Content "WEHAGO_카드매입변환기/source_py.zlib.b64" -Raw).Trim()
-          $compressed = [Convert]::FromBase64String($encoded)
-          $python = python -c "import sys,zlib; sys.stdout.buffer.write(zlib.decompress(sys.stdin.buffer.read()))" ([Convert]::ToBase64String($compressed))
-          [IO.File]::WriteAllBytes("WEHAGO_카드매입변환기.py", [Convert]::FromBase64String($python))
+          python -c "import base64,zlib,pathlib; p=pathlib.Path('WEHAGO_카드매입변환기/source_py.zlib.b64'); pathlib.Path('WEHAGO_카드매입변환기.py').write_bytes(zlib.decompress(base64.b64decode(p.read_text().strip())))"
           python -m py_compile WEHAGO_카드매입변환기.py
       - name: Install build dependencies
         run: |
