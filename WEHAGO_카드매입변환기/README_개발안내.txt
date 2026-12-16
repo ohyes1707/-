@@ -1,19 +1,25 @@
-WEHAGO 카드매입 변환기 v3 - 개발 소스
+WEHAGO 카드매입 변환기 v3 - 개발 및 빌드 안내
 
-구성
-- WEHAGO_카드매입변환기.py : 프로그램 원본
-- WEHAGO_카드매입변환기.spec : Windows EXE 빌드 설정 (console=False)
-- requirements.txt : Python 패키지
-- install.bat : 최초 설치
-- run.bat : 콘솔창 없이 GUI 실행(pythonw)
-- build_windows.bat : Windows에서 EXE 빌드
-- .github/workflows/build-windows.yml : GitHub Actions Windows 빌드 설정
+[프로그램 실행]
+- 배포된 WEHAGO_카드매입변환기_v3.exe를 실행합니다.
+- Windows GUI 모드로 빌드되어 검은 명령 프롬프트 창이 별도로 뜨지 않습니다.
+- 최초 실행 시 WEHAGO 업로드 서식을 한 번 등록합니다.
+- 설정은 %APPDATA%\WEHAGO_카드매입변환기\settings.json 에 저장됩니다.
 
-Windows에서 직접 빌드하려면
-1. Python 3.12 설치
+[소스 구성]
+- WEHAGO_카드매입변환기.py : 원본 코드
+- WEHAGO_카드매입변환기.spec : PyInstaller 빌드 설정 (console=False)
+- requirements.txt : 고정된 Python 패키지 버전
+- install.bat : 필수 패키지 설치
+- run.bat : Python GUI 모드로 소스 실행
+- build_windows.bat : Windows EXE 빌드
+
+[Windows에서 재빌드]
+1. Python 3.11 x64 설치
 2. install.bat 실행
 3. build_windows.bat 실행
-4. 배포 폴더의 WEHAGO_카드매입변환기_v3.exe 사용
+4. 배포\WEHAGO_카드매입변환기_v3.exe 확인
 
-주의: EXE는 Windows 환경에서 빌드해야 합니다. Linux 환경에서 Windows용 EXE를 직접 생성할 수 없어 이 소스 패키지에는 EXE가 포함되어 있지 않습니다.
-설정 파일은 %APPDATA%\\WEHAGO_카드매입변환기\\settings.json 에 저장됩니다.
+[변환 규칙]
+- 여신금융 '수수료합계(B)' 값을 WEHAGO '수수료' 열에 반영합니다.
+- 승인번호가 중복되어도 임의로 삭제하지 않습니다.
